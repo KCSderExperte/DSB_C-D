@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digitales Schwarzes Brett – Gesamtschule Geldern</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Marquee Animation */
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 28s linear infinite;
+        }
+        .marquee-container:hover .animate-marquee {
+            animation-play-state: paused;
+        }
+
+        /* Banner Marquee (for optional scrolling custom text) */
+        @keyframes bannerMarquee {
+            0% { transform: translateX(100vw); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-banner-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: bannerMarquee 22s linear infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+
+        /* Fullscreen TV Mode without body scroll */
+        body {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans h-screen w-screen flex flex-col select-none transition-colors duration-300">
+
+    <!-- HEADER -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-5 lg:px-7 py-3 flex items-center justify-between shrink-0 shadow-sm z-40">
+        <!-- School Logo & Name -->
+        <div class="flex items-center gap-4 min-w-0">
+            <div class="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-lg shrink-0">
+                <i data-lucide="graduation-cap" class="w-7 h-7 lg:w-8 lg:h-8"></i>
+            </div>
+            <div class="truncate">
+                <h1 id="displaySchoolName" class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-none truncate">Gesamtschule der Stadt Geldern</h1>
+                <div class="flex items-center gap-2 mt-1">
+                    <span class="relative flex h-2.5 w-2.5 shrink-0">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Live • WebUntis Monitor</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Clock, Date & Controls -->
+        <div class="flex items-center gap-4 lg:gap-6 shrink-0">
+            <div class="text-right">
+                <div id="liveTime" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tabular-nums tracking-tight leading-none">--:--:--</div>
+                <div id="liveDate" class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">Wird geladen...</div>
+            </div>
+
+            <!-- Subtle Action Buttons -->
+            <div class="flex items-center gap-1.5 pl-3 border-l border-slate-200 dark:border-slate-800">
+                <button onclick="toggleTheme()" title="Hell/Dunkel umschalten" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i id="themeIcon" data-lucide="sun" class="w-5 h-5"></i>
+                </button>
+                <button onclick="toggleFullscreen()" title="Vollbildmodus (F11)" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="maximize" class="w-5 h-5"></i>
+                </button>
+                <button onclick="openAdminModal()" title="Einstellungen & Admin-Modus" class="p-2.5 rounded-xl text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT (16:9 Grid: Top = Plan + Image, Bottom = Custom Banner Text) -->
+    <main class="flex-1 flex flex-col gap-3 lg:gap-4 p-3 lg:p-5 overflow-hidden min-h-0">
+
+        <!-- TOP ROW: Vertretungsplan (70%) + Bildbereich (30%) -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-10 gap-3 lg:gap-4 min-h-0">
+
+            <!-- LEFT (70%): WebUntis Live-Vertretungsplan -->
+            <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden min-h-0 relative">
+                <!-- Plan Toolbar -->
+                <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <i data-lucide="calendar-days" class="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                        <span class="font-bold text-sm lg:text-base truncate">Vertretungsplan – Heute (WebUntis)</span>
+                        <span id="reloadCountdownBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 tabular-nums">
+                            Auto: 120s
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="reloadIframe()" title="Plan jetzt neu laden" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <i id="reloadIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Neu laden</span>
+                        </button>
+                        <a id="externalPlanLink" href="https://ges-geldern.webuntis.com/WebUntis/monitor?school=ges-geldern&monitorType=subst&format=Heute%202" target="_blank" rel="noopener noreferrer" title="In neuem Tab öffnen (Fallback)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Öffnen</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Iframe Wrapper (läuft sauber bis zum unteren Rand durch) -->
+                <div class="flex-1 relative bg-white min-h-0">
+                    <iframe 
+                        id="webuntisFrame"
+                        src="https://ges-geldern.webuntis.com/WebUntis/monitor?school=ges-geldern&monitorType=subst&format=Heute%202"
+                        class="w-full h-full border-0"
+                        loading="eager"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        title="WebUntis Vertretungsplan">
+                    </iframe>
+                </div>
+            </section>
+
+            <!-- RIGHT (30%): Bildbereich -->
+            <section class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden min-h-0">
+                <div class="flex-1 relative overflow-hidden bg-slate-200 dark:bg-slate-950/60 flex items-center justify-center">
+                    <img 
+                        id="displayImage"
+                        src="https://placehold.co/800x1000/1e293b/f8fafc?text=Gesamtschule%0AGeldern%0A%0ABild+im+Admin-Men%C3%BC%0Aanpassbar"
+                        alt="Aushang oder Schulfoto"
+                        class="w-full h-full object-cover transition-all duration-300"
+                        onerror="this.src='https://placehold.co/800x1000/334155/ffffff?text=Bild+konnte+nicht%0Ageladen+werden';"
+                    />
+                </div>
+                <div id="displayImageCaptionWrapper" class="px-4 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 text-center shrink-0">
+                    <p id="displayImageCaption" class="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">Aktuelles & Veranstaltungen</p>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- BOTTOM ROW: Anpassbarer Schriftzug (volle Breite unter Plan + Bild) -->
+        <section id="bannerContainer" class="shrink-0 rounded-2xl px-6 py-3.5 lg:py-4 shadow-sm border overflow-hidden transition-all duration-300 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white border-blue-500/30">
+            <div id="bannerTextWrapper" class="w-full text-center overflow-hidden">
+                <div id="displayBannerText" class="font-extrabold tracking-tight leading-snug" style="font-size: 2rem;">
+                    Herzlich willkommen an der Gesamtschule Geldern!
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER (Newsticker) -->
+    <footer id="footerTicker" class="bg-slate-900 dark:bg-black text-white border-t border-slate-800 shrink-0 h-12 lg:h-14 flex items-center px-4 lg:px-6 gap-4 z-40">
+        <!-- Live Ticker Badge -->
+        <div class="bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-lg shrink-0 flex items-center gap-2 shadow-sm">
+            <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+            <span>Aktuell</span>
+        </div>
+
+        <!-- Marquee Ticker Text -->
+        <div class="flex-1 overflow-hidden marquee-container">
+            <div id="displayTickerText" class="animate-marquee text-base lg:text-lg font-medium text-slate-100">
+                Herzlich willkommen an der Gesamtschule der Stadt Geldern! • Bitte beachtet die aktuellen Vertretungen und Raumwechsel. • Ein schönes Wochenende!
+            </div>
+        </div>
+    </footer>
+
+    <!-- ADMIN / SETTINGS MODAL -->
+    <div id="adminModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
+                        <i data-lucide="settings" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold">DSB Einstellungen & Verwaltung</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Alle Änderungen werden automatisch lokal im Browser gespeichert (localStorage).</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-6 overflow-y-auto space-y-6 flex-1">
+                
+                <!-- 1. Allgemein & WebUntis -->
+                <div class="space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-2">
+                        <i data-lucide="monitor" class="w-4 h-4"></i>
+                        1. Allgemein & WebUntis-Monitor
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold mb-1">Schul- / Organisationsname</label>
+                            <input id="inputSchoolName" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Auto-Reload (Sekunden, 0 = aus)</label>
+                            <input id="inputReloadSeconds" type="number" min="0" max="3600" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-sm font-semibold mb-1">WebUntis-Link (Monitor-URL)</label>
+                            <input id="inputWebuntisUrl" type="url" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Ausgelagerter Status- & Hinweis-Kasten -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                <i data-lucide="info" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+                                <span>Status &amp; Einbettungshinweis</span>
+                            </div>
+                            <span id="lastReloadTime" class="text-xs font-mono text-slate-500 dark:text-slate-400">Zuletzt aktualisiert: --:--</span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <strong>Hinweis:</strong> Falls der Plan auf dem Hauptbildschirm weiß bleibt, blockiert WebUntis das Einbetten (<code>X-Frame-Options</code>). Nutze dann den Button unten oder eine Browser-Erweiterung.
+                        </p>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <a id="adminExternalPlanLink" href="https://ges-geldern.webuntis.com/WebUntis/monitor?school=ges-geldern&monitorType=subst&format=Heute%202" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                <span>Plan in neuem Tab öffnen</span>
+                            </a>
+                            <button type="button" onclick="reloadIframe()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Jetzt neu laden</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-200 dark:border-slate-800">
+
+                <!-- 2. Bild rechts -->
+                <div class="space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                        Bild rechts vom Vertretungsplan
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold mb-1">Bild-URL</label>
+                            <input id="inputImageUrl" type="text" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Oder Bild lokal hochladen (als Base64)</label>
+                            <input id="inputImageFile" type="file" accept="image/*" onchange="handleImageUpload(event)" class="w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 p-1">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Anzeigemodus</label>
+                            <select id="inputImageFit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="cover">Ausfüllen (object-cover)</option>
+                                <option value="contain">Komplett sichtbar (object-contain)</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold mb-1">Bildunterschrift (optional, leer = ausblenden)</label>
+                            <input id="inputImageCaption" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-200 dark:border-slate-800">
+
+                <!-- 3. Schriftzug darunter -->
+                <div class="space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                        <i data-lucide="type" class="w-4 h-4"></i>
+                        Schriftzug unter dem Vertretungsplan
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-3">
+                            <label class="block text-sm font-semibold mb-1">Text / Durchsage</label>
+                            <input id="inputBannerText" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Schriftgröße: <span id="fontSizeValue">32</span>px</label>
+                            <input id="inputBannerSize" type="range" min="16" max="56" step="2" oninput="document.getElementById('fontSizeValue').textContent = this.value" class="w-full accent-blue-600 mt-2">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Ausrichtung</label>
+                            <select id="inputBannerAlign" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="left">Links</option>
+                                <option value="center">Zentriert</option>
+                                <option value="right">Rechts</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Stil / Farbe</label>
+                            <select id="inputBannerStyle" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="banner">Banner (Blau/Indigo)</option>
+                                <option value="highlight">Hervorgehoben (Bernstein/Gold)</option>
+                                <option value="alert">Wichtig (Rot)</option>
+                                <option value="plain">Schlicht (Neutral)</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3 flex items-center gap-3 pt-1">
+                            <input id="inputBannerMarquee" type="checkbox" class="w-5 h-5 rounded accent-blue-600 cursor-pointer">
+                            <label for="inputBannerMarquee" class="text-sm font-semibold cursor-pointer">Als Laufband animieren (sonst statisch)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-200 dark:border-slate-800">
+
+                <!-- 4. Footer Newsticker -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-red-600 dark:text-red-400 flex items-center gap-2">
+                            <i data-lucide="megaphone" class="w-4 h-4"></i>
+                            Newsticker (Fußzeile)
+                        </h3>
+                        <label class="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                            <input id="inputTickerEnabled" type="checkbox" class="w-5 h-5 rounded accent-blue-600">
+                            <span>Anzeigen</span>
+                        </label>
+                    </div>
+                    <textarea id="inputTickerText" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <button onclick="resetToDefaults()" class="text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors">
+                    Auf Standard zurücksetzen
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="closeAdminModal()" class="px-5 py-2.5 rounded-xl font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        Abbrechen
+                    </button>
+                    <button onclick="saveSettings()" class="px-6 py-2.5 rounded-xl font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-colors">
+                        Einstellungen speichern
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_WEBUNTIS_URL = "https://ges-geldern.webuntis.com/WebUntis/monitor?school=ges-geldern&monitorType=subst&format=Heute%202";
+        const DEFAULT_IMAGE_URL = "https://placehold.co/800x1000/1e293b/f8fafc?text=Gesamtschule%0AGeldern%0A%0ABild+im+Admin-Men%C3%BC%0Aanpassbar";
+
+        const DEFAULT_DATA = {
+            schoolName: "Gesamtschule der Stadt Geldern",
+            webuntisUrl: DEFAULT_WEBUNTIS_URL,
+            reloadSeconds: 120,
+            imageUrl: DEFAULT_IMAGE_URL,
+            imageFit: "cover",
+            imageCaption: "Aktuelles & Veranstaltungen",
+            bannerText: "Herzlich willkommen an der Gesamtschule Geldern!",
+            bannerSize: 32,
+            bannerAlign: "center",
+            bannerStyle: "banner",
+            bannerMarquee: false,
+            tickerEnabled: true,
+            tickerText: "Herzlich willkommen an der Gesamtschule der Stadt Geldern! • Bitte beachtet die aktuellen Vertretungen und Raumwechsel. • Ein schönes Wochenende!",
+            theme: "dark"
+        };
+
+        let appData = loadData();
+        let reloadCountdown = appData.reloadSeconds;
+        let pendingUploadedImage = null;
+
+        // --- LOCAL STORAGE ---
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('dsb_ges_geldern_v2');
+                if (saved) return { ...DEFAULT_DATA, ...JSON.parse(saved) };
+            } catch (e) {
+                console.warn("Konnte localStorage nicht lesen:", e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('dsb_ges_geldern_v2', JSON.stringify(appData));
+            } catch (e) {
+                console.warn("Speicherlimit erreicht oder localStorage blockiert:", e);
+            }
+        }
+
+        // --- THEME & FULLSCREEN ---
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (appData.theme === 'dark') {
+                html.classList.add('dark');
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                html.classList.remove('dark');
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            appData.theme = appData.theme === 'dark' ? 'light' : 'dark';
+            saveData();
+            applyTheme();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        // --- CLOCK & AUTO-RELOAD ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('liveTime').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+
+            // Handle Auto-Reload countdown
+            const badge = document.getElementById('reloadCountdownBadge');
+            if (appData.reloadSeconds > 0) {
+                reloadCountdown--;
+                if (reloadCountdown <= 0) {
+                    reloadIframe();
+                    reloadCountdown = appData.reloadSeconds;
+                }
+                badge.textContent = `Auto: ${reloadCountdown}s`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function reloadIframe() {
+            const iframe = document.getElementById('webuntisFrame');
+            const icon = document.getElementById('reloadIcon');
+            icon.classList.add('animate-spin');
+            try {
+                iframe.src = appData.webuntisUrl;
+            } catch (e) {}
+            const now = new Date();
+            document.getElementById('lastReloadTime').textContent = `Zuletzt aktualisiert: ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+            setTimeout(() => icon.classList.remove('animate-spin'), 800);
+            reloadCountdown = appData.reloadSeconds;
+        }
+
+        // --- RENDER UI ---
+        function renderAll() {
+            // Header
+            document.getElementById('displaySchoolName').textContent = appData.schoolName;
+
+            // WebUntis Iframe & Fallback links (Toolbar + Admin-Menü)
+            const iframe = document.getElementById('webuntisFrame');
+            if (iframe.getAttribute('src') !== appData.webuntisUrl) {
+                iframe.setAttribute('src', appData.webuntisUrl);
+            }
+            document.getElementById('externalPlanLink').setAttribute('href', appData.webuntisUrl);
+            document.getElementById('adminExternalPlanLink').setAttribute('href', appData.webuntisUrl);
+
+            // Image Right
+            const img = document.getElementById('displayImage');
+            img.src = appData.imageUrl || DEFAULT_IMAGE_URL;
+            img.className = `w-full h-full transition-all duration-300 ${appData.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`;
+
+            const captionWrap = document.getElementById('displayImageCaptionWrapper');
+            const captionEl = document.getElementById('displayImageCaption');
+            if (appData.imageCaption && appData.imageCaption.trim() !== '') {
+                captionEl.textContent = appData.imageCaption;
+                captionWrap.classList.remove('hidden');
+            } else {
+                captionWrap.classList.add('hidden');
+            }
+
+            // Custom Banner Below
+            const bannerContainer = document.getElementById('bannerContainer');
+            const bannerWrapper = document.getElementById('bannerTextWrapper');
+            const bannerText = document.getElementById('displayBannerText');
+
+            bannerText.textContent = appData.bannerText;
+            bannerText.style.fontSize = `${appData.bannerSize}px`;
+
+            // Style presets
+            const styleClasses = {
+                banner: "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white border-blue-500/30",
+                highlight: "bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-white border-amber-400/40",
+                alert: "bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white border-red-500/40",
+                plain: "bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-slate-200 dark:border-slate-800"
+            };
+            bannerContainer.className = `shrink-0 rounded-2xl px-6 py-3.5 lg:py-4 shadow-sm border overflow-hidden transition-all duration-300 ${styleClasses[appData.bannerStyle] || styleClasses.banner}`;
+
+            // Alignment & Marquee
+            const alignClass = appData.bannerAlign === 'left' ? 'text-left' : appData.bannerAlign === 'right' ? 'text-right' : 'text-center';
+            if (appData.bannerMarquee) {
+                bannerWrapper.className = "w-full overflow-hidden";
+                bannerText.className = "font-extrabold tracking-tight leading-snug animate-banner-marquee";
+            } else {
+                bannerWrapper.className = `w-full overflow-hidden ${alignClass}`;
+                bannerText.className = "font-extrabold tracking-tight leading-snug";
+            }
+
+            // Footer Ticker
+            const footer = document.getElementById('footerTicker');
+            document.getElementById('displayTickerText').textContent = appData.tickerText;
+            if (appData.tickerEnabled) {
+                footer.classList.remove('hidden');
+                footer.classList.add('flex');
+            } else {
+                footer.classList.add('hidden');
+                footer.classList.remove('flex');
+            }
+
+            lucide.createIcons();
+        }
+
+        // --- IMAGE UPLOAD (Base64) ---
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pendingUploadedImage = e.target.result;
+                document.getElementById('inputImageUrl').value = "[Lokales Bild hochgeladen]";
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- ADMIN MODAL ---
+        function openAdminModal() {
+            pendingUploadedImage = null;
+            document.getElementById('inputSchoolName').value = appData.schoolName;
+            document.getElementById('inputReloadSeconds').value = appData.reloadSeconds;
+            document.getElementById('inputWebuntisUrl').value = appData.webuntisUrl;
+            document.getElementById('inputImageUrl').value = appData.imageUrl.startsWith('data:') ? '[Lokales Bild gespeichert]' : appData.imageUrl;
+            document.getElementById('inputImageFit').value = appData.imageFit;
+            document.getElementById('inputImageCaption').value = appData.imageCaption;
+            document.getElementById('inputImageFile').value = '';
+            document.getElementById('inputBannerText').value = appData.bannerText;
+            document.getElementById('inputBannerSize').value = appData.bannerSize;
+            document.getElementById('fontSizeValue').textContent = appData.bannerSize;
+            document.getElementById('inputBannerAlign').value = appData.bannerAlign;
+            document.getElementById('inputBannerStyle').value = appData.bannerStyle;
+            document.getElementById('inputBannerMarquee').checked = appData.bannerMarquee;
+            document.getElementById('inputTickerEnabled').checked = appData.tickerEnabled;
+            document.getElementById('inputTickerText').value = appData.tickerText;
+
+            const modal = document.getElementById('adminModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('adminModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSettings() {
+            appData.schoolName = document.getElementById('inputSchoolName').value.trim() || DEFAULT_DATA.schoolName;
+            appData.reloadSeconds = Math.max(0, parseInt(document.getElementById('inputReloadSeconds').value) || 0);
+            appData.webuntisUrl = document.getElementById('inputWebuntisUrl').value.trim() || DEFAULT_WEBUNTIS_URL;
+
+            if (pendingUploadedImage) {
+                appData.imageUrl = pendingUploadedImage;
+            } else {
+                const urlVal = document.getElementById('inputImageUrl').value.trim();
+                if (urlVal && !urlVal.startsWith('[Lokales Bild')) {
+                    appData.imageUrl = urlVal;
+                }
+            }
+
+            appData.imageFit = document.getElementById('inputImageFit').value;
+            appData.imageCaption = document.getElementById('inputImageCaption').value.trim();
+            appData.bannerText = document.getElementById('inputBannerText').value;
+            appData.bannerSize = parseInt(document.getElementById('inputBannerSize').value) || 32;
+            appData.bannerAlign = document.getElementById('inputBannerAlign').value;
+            appData.bannerStyle = document.getElementById('inputBannerStyle').value;
+            appData.bannerMarquee = document.getElementById('inputBannerMarquee').checked;
+            appData.tickerEnabled = document.getElementById('inputTickerEnabled').checked;
+            appData.tickerText = document.getElementById('inputTickerText').value.trim();
+
+            reloadCountdown = appData.reloadSeconds;
+            saveData();
+            renderAll();
+            closeAdminModal();
+        }
+
+        function resetToDefaults() {
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            pendingUploadedImage = null;
+            reloadCountdown = appData.reloadSeconds;
+            saveData();
+            applyTheme();
+            renderAll();
+            closeAdminModal();
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            applyTheme();
+            renderAll();
+            updateClock();
+            const now = new Date();
+            document.getElementById('lastReloadTime').textContent = `Zuletzt aktualisiert: ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+            setInterval(updateClock, 1000);
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
